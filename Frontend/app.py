@@ -18,7 +18,7 @@ load_dotenv()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEMO_MODE = os.getenv("MOVERS_DEMO_MODE", "0") == "1"
-DEMO_RESET_TOKEN = os.getenv("MOVERS_RESET_TOKEN", "")
+DEMO_RESET_TOKEN = os.getenv("MOVERS_RESET_TOKEN", "").strip()
 DEMO_RESET_COOLDOWN_SECONDS = 60
 _last_demo_reset = 0.0
 TOKEN_MAX_AGE_SECONDS = int(os.getenv("MOVERS_TOKEN_MAX_AGE_SECONDS", "28800"))
@@ -63,7 +63,7 @@ def create_app():
         if not DEMO_MODE:
             return jsonify({"error": "Not found."}), 404
 
-        supplied_token = request.headers.get("X-Reset-Token", "")
+        supplied_token = request.headers.get("X-Reset-Token", "").strip()
         has_reset_token = bool(DEMO_RESET_TOKEN) and hmac.compare_digest(supplied_token, DEMO_RESET_TOKEN)
         if not has_reset_token:
             bearer = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
