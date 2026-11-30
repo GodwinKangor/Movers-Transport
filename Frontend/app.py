@@ -28,7 +28,9 @@ STAFF_ROLES = {"system_admin", "ops_manager", "accountant", "hr_manager"}
 
 
 def create_app():
-    app = Flask(__name__, static_folder=BASE_DIR, static_url_path="")
+    # No automatic static folder: only the three frontend files below are served,
+    # so app.py, .env and other files in this directory are never exposed.
+    app = Flask(__name__, static_folder=None)
     app.config["SECRET_KEY"] = os.getenv("MOVERS_SECRET_KEY", "dev-change-this-secret")
 
     @app.get("/")
