@@ -1,0 +1,5 @@
+.env
+__pycache__/
+*.pyc
+*.pdf
+account_test_credentials.txt

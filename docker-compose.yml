@@ -1,0 +1,50 @@
+# One-command local stack: MySQL 8 with schema, seed data and triggers, plus the Flask app.
+#   docker compose up --build    ->  http://localhost:5001
+#   docker compose down -v       ->  stop and wipe the database (next `up` re-seeds it)
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: movers_root
+      MYSQL_DATABASE: movers_transport
+      MYSQL_USER: movers
+      MYSQL_PASSWORD: movers_pass
+    ports:
+      - "3307:3306"   # 3307 on the host so it doesn't clash with a local MySQL
+    volumes:
+      - db_data:/var/lib/mysql
+      # Files in this folder run alphabetically on first start, so the prefixes
+      # enforce the required order: schema -> seed -> triggers.
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./database/triggers.sql:/docker-entrypoint-initdb.d/03-triggers.sql:ro
+      - ./database/demo_rules.sql:/demo/demo_rules.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-umovers", "-pmovers_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  app:
+    build: ./Frontend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MOVERS_DB_HOST: db
+      MOVERS_DB_PORT: 3306
+      MOVERS_DB_USER: movers
+      MOVERS_DB_PASSWORD: movers_pass
+      MOVERS_DB_NAME: movers_transport
+      MOVERS_SECRET_KEY: local-docker-dev-secret-change-me
+      MOVERS_BASE_RATE: "0.75"
+      MOVERS_DEMO_USERNAME: admin
+      MOVERS_DEMO_PASSWORD: password
+      PORT: 5001
+    ports:
+      - "5001:5001"
+
+volumes:
+  db_data:
