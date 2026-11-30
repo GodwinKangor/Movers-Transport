@@ -1,0 +1,8 @@
+# Build context is the repo root; only Frontend/ app files and database/*.sql are copied.
+.git
+**/.env
+**/__pycache__
+**/*.pyc
+**/.DS_Store
+Frontend/*.pdf
+Frontend/account_test_credentials.txt

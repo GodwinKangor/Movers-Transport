@@ -207,7 +207,15 @@ Every `test.*` account uses the password `password123`:
 | `test.driver` | Driver (Daniel Kofi) |
 | `test.farmer` | Farmer (Amina Mensah, large-scale) |
 
-Choose the matching role in the login form's dropdown.
+On the sign-in screen, click a role under **Try a demo account** to log in with one click.
+
+### Demo mode
+
+When `MOVERS_DEMO_MODE=1` (set in Docker Compose and on the live demo), visitors can change anything, including terminating staff and deleting trips, without breaking the demo:
+
+- A **Reset demo data** button rebuilds the database from the SQL files (`schema.sql` → `seed.sql` → `triggers.sql`). After one reset there's a 60-second cooldown.
+- A [GitHub Action](.github/workflows/reset-demo.yml) does the same every night at 06:00 UTC, using a secret token.
+- Before dropping anything, the reset checks that the account can create triggers. If it can't, nothing changes, so the database is never left with data but no business rules.
 
 ---
 
@@ -263,6 +271,16 @@ You need Python 3.10+ and MySQL 8.
    ```
    Then open http://127.0.0.1:5001 in your browser. Go through Flask rather than opening `frontend.html` directly, or the API calls won't work.
 
+### Deploying (Render + Aiven, free)
+
+The live demo runs the Docker image on [Render](https://render.com)'s free plan, using [render.yaml](render.yaml). MySQL is hosted on [Aiven](https://aiven.io)'s free plan.
+
+1. **Aiven:** create a free MySQL service. Under **Advanced configuration**, turn on `log_bin_trust_function_creators`. Without it the app's database user can't create triggers. Note the host, port, user and password, and download the CA certificate.
+2. **Render:** go to **New → Blueprint** and choose this repo. Fill in the `MOVERS_DB_*` values from Aiven, and paste the full CA certificate text into `MOVERS_DB_SSL_CA`. The secret key, reset token and demo password are generated for you.
+3. **Load the data:** add the repository secrets `DEMO_URL` (the Render URL) and `DEMO_RESET_TOKEN` (`MOVERS_RESET_TOKEN` from Render). Then run **Actions → Reset demo data → Run workflow**. The same workflow then runs every night.
+
+The free Render plan sleeps after 15 minutes without traffic, so the first visit after that takes about 30 seconds.
+
 ---
 
 ## Project layout
@@ -275,11 +293,15 @@ database/
   demo_rules.sql    "try to break it" walkthrough (rolled back)
 Frontend/
   app.py            Flask API: auth, roles, auto-assignment, payments
+  demo_reset.py     rebuilds the database from database/*.sql (demo mode)
   frontend.html     single-page UI
   frontend_app.js
   frontend_styles.css
-  Dockerfile
+  Dockerfile        built from the repo root so it can include database/
+.github/workflows/
+  reset-demo.yml    nightly demo reset
 docker-compose.yml
+render.yaml         Render deployment blueprint
 ```
 
 Originally built as a CS 61 (Database Systems) project.

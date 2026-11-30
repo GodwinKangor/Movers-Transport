@@ -2769,6 +2769,34 @@ el("logoutButton").addEventListener("click", () => {
     showLogin("Signed out.");
     showToast("Signed out", "Your session has ended.");
 });
+document.querySelectorAll("[data-demo-user]").forEach((button) => {
+    button.addEventListener("click", () => {
+        el("roleInput").value = button.dataset.demoRole;
+        el("usernameInput").value = button.dataset.demoUser;
+        el("passwordInput").value = "password123";
+        el("loginForm").requestSubmit();
+    });
+});
+el("demoResetButton").addEventListener("click", async () => {
+    if (!window.confirm("Reset all data to the original sample data? Changes made by anyone using the demo will be lost.")) return;
+    try {
+        await withLoading("Resetting demo data...", () => apiRequest("/api/demo/reset", { method: "POST" }));
+        try {
+            await loadFromApi();
+            showToast("Demo data reset", "The original sample data has been restored.");
+        } catch (error) {
+            // The signed-in account may have been created during the demo and no longer exists.
+            clearSession();
+            showLogin("Demo data reset. Please sign in again.");
+        }
+    } catch (error) {
+        showToast("Reset failed", error.message, "error");
+    }
+});
+fetch("/api/health")
+    .then((response) => response.json())
+    .then((health) => { el("demoResetButton").hidden = !health.demoMode; })
+    .catch(() => {});
 el("seedButton").addEventListener("click", async () => {
     if (apiAvailable) {
         await loadFromApi();

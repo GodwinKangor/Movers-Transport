@@ -68,7 +68,17 @@
                     <input id="passwordInput" type="password" autocomplete="current-password" required placeholder="password123">
                 </label>
 
-                <p class="demo-credentials">Demo accounts: use <strong>test.admin</strong> / <strong>password123</strong> with the matching role (see account_test_credentials.txt).</p>
+                <div class="demo-credentials">
+                    <p>Try a demo account (one click signs you in):</p>
+                    <div class="demo-login-buttons">
+                        <button type="button" class="demo-login" data-demo-user="test.admin" data-demo-role="system_admin">Admin</button>
+                        <button type="button" class="demo-login" data-demo-user="test.ops" data-demo-role="ops_manager">Operations</button>
+                        <button type="button" class="demo-login" data-demo-user="test.accountant" data-demo-role="accountant">Accountant</button>
+                        <button type="button" class="demo-login" data-demo-user="test.hr" data-demo-role="hr_manager">HR</button>
+                        <button type="button" class="demo-login" data-demo-user="test.driver" data-demo-role="driver">Driver</button>
+                        <button type="button" class="demo-login" data-demo-user="test.farmer" data-demo-role="farmer">Farmer</button>
+                    </div>
+                </div>
 
                 <div id="loginMessage" class="form-message" aria-live="polite"></div>
                 <button class="primary-button full-width" type="submit"><span>→</span> Sign in</button>
@@ -165,13 +175,14 @@
         <main class="workspace">
             <header class="topbar">
                 <div>
-                    <p class="eyebrow">CS 61 database project</p>
+                    <p class="eyebrow">MySQL + Flask portfolio project</p>
                     <h2 id="viewTitle">Dashboard</h2>
                     <p class="view-subtitle" id="viewSubtitle">Operations overview and business rule checks</p>
                 </div>
                 <div class="topbar-actions">
                     <button class="ghost-button" id="logoutButton" type="button">Sign out</button>
                     <button class="ghost-button" id="seedButton" type="button">Refresh data</button>
+                    <button class="ghost-button" id="demoResetButton" type="button" hidden title="Restore the original sample data">Reset demo data</button>
                     <button class="primary-button topbar-trip-button" data-open-trip type="button"><span>+</span> New trip</button>
                 </div>
             </header>

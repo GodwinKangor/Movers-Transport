@@ -5,6 +5,9 @@
 services:
   db:
     image: mysql:8.4
+    # Lets the non-root app user recreate triggers during a demo reset
+    # (MySQL blocks that by default while binary logging is on).
+    command: --log-bin-trust-function-creators=1
     environment:
       MYSQL_ROOT_PASSWORD: movers_root
       MYSQL_DATABASE: movers_transport
@@ -28,7 +31,9 @@ services:
       start_period: 20s
 
   app:
-    build: ./Frontend
+    build:
+      context: .
+      dockerfile: Frontend/Dockerfile
     depends_on:
       db:
         condition: service_healthy
@@ -42,6 +47,8 @@ services:
       MOVERS_BASE_RATE: "0.75"
       MOVERS_DEMO_USERNAME: admin
       MOVERS_DEMO_PASSWORD: password
+      MOVERS_DEMO_MODE: "1"          # enables /api/demo/reset and the Reset button
+      MOVERS_RESET_TOKEN: local-reset-token
       PORT: 5001
     ports:
       - "5001:5001"

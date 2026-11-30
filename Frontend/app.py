@@ -1,4 +1,7 @@
+import hmac
 import os
+import tempfile
+import time
 from datetime import date, timedelta
 from decimal import Decimal
 from functools import wraps
@@ -14,6 +17,10 @@ from werkzeug.security import check_password_hash, generate_password_hash
 load_dotenv()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DEMO_MODE = os.getenv("MOVERS_DEMO_MODE", "0") == "1"
+DEMO_RESET_TOKEN = os.getenv("MOVERS_RESET_TOKEN", "")
+DEMO_RESET_COOLDOWN_SECONDS = 60
+_last_demo_reset = 0.0
 TOKEN_MAX_AGE_SECONDS = int(os.getenv("MOVERS_TOKEN_MAX_AGE_SECONDS", "28800"))
 BASE_RATE = Decimal(os.getenv("MOVERS_BASE_RATE", "0.75"))
 LOGIN_ROLES = {
@@ -45,6 +52,41 @@ def create_app():
     def script():
         return send_from_directory(BASE_DIR, "frontend_app.js")
 
+    @app.post("/api/demo/reset")
+    def demo_reset():
+        """Restore the seed data. Only exists when MOVERS_DEMO_MODE=1.
+
+        Allowed for any signed-in user (the "Reset demo data" button) or for a
+        caller with the X-Reset-Token header (the nightly GitHub Action).
+        """
+        global _last_demo_reset
+        if not DEMO_MODE:
+            return jsonify({"error": "Not found."}), 404
+
+        supplied_token = request.headers.get("X-Reset-Token", "")
+        has_reset_token = bool(DEMO_RESET_TOKEN) and hmac.compare_digest(supplied_token, DEMO_RESET_TOKEN)
+        if not has_reset_token:
+            bearer = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+            try:
+                read_auth_token(current_app, bearer)
+            except (BadSignature, SignatureExpired):
+                return jsonify({"error": "Sign in to reset the demo data."}), 401
+            wait = DEMO_RESET_COOLDOWN_SECONDS - (time.time() - _last_demo_reset)
+            if wait > 0:
+                return jsonify({"error": f"The demo was just reset. Try again in {int(wait) + 1} seconds."}), 429
+
+        from demo_reset import reset_database
+
+        try:
+            statements = reset_database(get_server_connection)
+        except RuntimeError as exc:
+            status = 409 if "already running" in str(exc) else 500
+            return jsonify({"error": str(exc)}), status
+        except Error as exc:
+            return jsonify({"error": f"Reset failed: {exc}"}), 500
+        _last_demo_reset = time.time()
+        return jsonify({"ok": True, "statements": statements})
+
     @app.get("/api/health")
     def health():
         try:
@@ -52,7 +94,7 @@ def create_app():
                 with conn.cursor() as cursor:
                     cursor.execute("SELECT 1")
                     cursor.fetchone()
-            return jsonify({"ok": True, "database": "connected"})
+            return jsonify({"ok": True, "database": "connected", "demoMode": DEMO_MODE})
         except Error as exc:
             return jsonify({"ok": False, "database": "unavailable", "error": str(exc)}), 503
 
@@ -1137,14 +1179,48 @@ def parse_nonnegative_amount(value, label):
     return amount
 
 
+_ssl_ca_path = None
+
+
+def ssl_options():
+    """TLS settings for hosted MySQL (e.g. Aiven).
+
+    MOVERS_DB_SSL_CA holds the provider's CA certificate (the PEM text itself,
+    since hosting dashboards take env vars, not files). When it's set the
+    connection is encrypted and the server certificate is verified.
+    """
+    global _ssl_ca_path
+    ca_pem = os.getenv("MOVERS_DB_SSL_CA", "").strip()
+    if not ca_pem:
+        return {}
+    if _ssl_ca_path is None:
+        handle = tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False)
+        handle.write(ca_pem.replace("\\n", "\n") + "\n")
+        handle.close()
+        _ssl_ca_path = handle.name
+    return {"ssl_ca": _ssl_ca_path, "ssl_verify_cert": True}
+
+
+def connection_settings():
+    return {
+        "host": os.getenv("MOVERS_DB_HOST", "127.0.0.1"),
+        "port": int(os.getenv("MOVERS_DB_PORT", "3306")),
+        "user": os.getenv("MOVERS_DB_USER", "root"),
+        "password": os.getenv("MOVERS_DB_PASSWORD", ""),
+        **ssl_options(),
+    }
+
+
 def get_connection():
     return mysql.connector.connect(
-        host=os.getenv("MOVERS_DB_HOST", "127.0.0.1"),
-        port=int(os.getenv("MOVERS_DB_PORT", "3306")),
-        user=os.getenv("MOVERS_DB_USER", "root"),
-        password=os.getenv("MOVERS_DB_PASSWORD", ""),
         database=os.getenv("MOVERS_DB_NAME", "movers_transport"),
+        **connection_settings(),
     )
+
+
+def get_server_connection():
+    """A connection without a default database, for rebuilding it from scratch."""
+    return mysql.connector.connect(**connection_settings())
 
 
 def fetch_all(conn, query, params=None):

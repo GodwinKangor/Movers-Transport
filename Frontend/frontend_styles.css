@@ -83,6 +83,32 @@ body {
     line-height: 1.45;
 }
 
+.demo-credentials p {
+    margin: 0 0 8px;
+}
+
+.demo-login-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.demo-login {
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: white;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.demo-login:hover,
+.demo-login:focus-visible {
+    border-color: var(--ink);
+}
+
 .demo-credentials strong {
     color: var(--ink);
 }

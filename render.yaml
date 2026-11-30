@@ -1,0 +1,35 @@
+# Render Blueprint for the live demo: Dashboard -> New -> Blueprint -> pick this repo.
+# The MySQL database is hosted separately (Aiven free plan); you'll be asked
+# for the values marked sync: false when the Blueprint is created.
+services:
+  - type: web
+    name: movers-transport
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Frontend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: MOVERS_DB_HOST
+        sync: false
+      - key: MOVERS_DB_PORT
+        sync: false
+      - key: MOVERS_DB_USER
+        sync: false
+      - key: MOVERS_DB_PASSWORD
+        sync: false
+      - key: MOVERS_DB_SSL_CA
+        sync: false
+      - key: MOVERS_DB_NAME
+        value: movers_transport
+      - key: MOVERS_BASE_RATE
+        value: "0.75"
+      - key: MOVERS_DEMO_MODE
+        value: "1"
+      - key: MOVERS_SECRET_KEY
+        generateValue: true
+      - key: MOVERS_RESET_TOKEN
+        generateValue: true
+      - key: MOVERS_DEMO_PASSWORD
+        generateValue: true
