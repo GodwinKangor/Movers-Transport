@@ -82,7 +82,7 @@ INSERT INTO `Farmer` (`farmer_id`, `first_name`, `last_name`, `phone`, `address`
   (5,'Fatima','Diallo','555-0105','Harvest Lane 2','small_scale','2026-01-08'),
   (6,'Peter','Moyo','555-0106','Riverbend Plot 11','small_scale','2026-01-09'),
   (16,'Amina','Mensah','555-0198','Nairobi','large_scale','2026-06-02'),
-  (17,'Godwin','Kangor','1 603-276-9576','Soy','large_scale','2026-06-02'),
+  (17,'David','Otieno','555-0107','Soy Valley Farm','large_scale','2026-06-02'),
   (18,'Joy','Wambui','466-444','Kiambu','small_scale','2026-06-06');
 
 -- ------------------------------------------------------------------

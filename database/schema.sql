@@ -44,6 +44,7 @@ CREATE TABLE `Loader` (
   `last_name`    VARCHAR(50) NOT NULL,
   `phone`        VARCHAR(20) NOT NULL,
   `payment_rate` DECIMAL(10,2) NOT NULL,
+  `status`       ENUM('active','terminated') NOT NULL DEFAULT 'active',
   PRIMARY KEY (`loader_id`),
   UNIQUE KEY `phone` (`phone`),
   CONSTRAINT `Loader_chk_1` CHECK ((`payment_rate` >= 0))
