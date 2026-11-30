@@ -87,6 +87,12 @@ def create_app():
         _last_demo_reset = time.time()
         return jsonify({"ok": True, "statements": statements})
 
+    @app.get("/api/live")
+    def live():
+        """Liveness check for the host: the web process is up. Doesn't touch the database,
+        so a database problem can't block a deploy (see /api/health for that)."""
+        return jsonify({"ok": True})
+
     @app.get("/api/health")
     def health():
         try:
@@ -96,6 +102,13 @@ def create_app():
                     cursor.fetchone()
             return jsonify({"ok": True, "database": "connected", "demoMode": DEMO_MODE})
         except Error as exc:
+            if getattr(exc, "errno", None) == 1049:  # unknown database: server reachable, data not loaded yet
+                return jsonify({
+                    "ok": False,
+                    "database": "not initialized",
+                    "error": "Connected to MySQL, but the movers_transport database doesn't exist yet. Run the demo reset to load it.",
+                    "demoMode": DEMO_MODE,
+                }), 503
             return jsonify({"ok": False, "database": "unavailable", "error": str(exc)}), 503
 
     @app.post("/api/login")
@@ -1207,6 +1220,8 @@ def connection_settings():
         "port": int(os.getenv("MOVERS_DB_PORT", "3306")),
         "user": os.getenv("MOVERS_DB_USER", "root"),
         "password": os.getenv("MOVERS_DB_PASSWORD", ""),
+        # Fail fast instead of hanging a worker when the database is unreachable.
+        "connection_timeout": int(os.getenv("MOVERS_DB_CONNECT_TIMEOUT", "10")),
         **ssl_options(),
     }
 
